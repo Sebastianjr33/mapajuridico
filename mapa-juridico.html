@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa Jurídico — Gestão de Processos</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0d;
+    --parchment: #f5f0e8;
+    --cream: #faf7f2;
+    --gold: #b8922a;
+    --gold-light: #d4a843;
+    --gold-pale: #f0e4c3;
+    --deep: #1a1410;
+    --muted: #6b5e4e;
+    --border: #d6c9b0;
+    --red: #8b2020;
+    --green: #1a4a2e;
+    --blue: #1a2e4a;
+    --shadow: 0 2px 20px rgba(13,10,6,0.12);
+    --shadow-lg: 0 8px 40px rgba(13,10,6,0.18);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Mono',monospace; background:var(--cream); color:var(--ink); min-height:100vh; overflow-x:hidden; }
+
+  /* LOGIN */
+  #login-screen { position:fixed; inset:0; background:var(--deep); display:flex; align-items:center; justify-content:center; z-index:1000; transition:opacity 0.6s ease,transform 0.6s ease; }
+  #login-screen.hidden { opacity:0; pointer-events:none; transform:translateY(-20px); }
+  .login-box { width:420px; background:var(--cream); border:1px solid var(--border); padding:52px 48px; position:relative; box-shadow:var(--shadow-lg); }
+  .login-box::before { content:''; position:absolute; top:8px; left:8px; right:-8px; bottom:-8px; border:1px solid var(--gold); z-index:-1; }
+  .login-seal { text-align:center; margin-bottom:36px; }
+  .login-seal svg { width:52px; height:52px; margin-bottom:12px; }
+  .login-seal h1 { font-family:'Cormorant Garamond',serif; font-size:28px; font-weight:600; letter-spacing:0.02em; color:var(--deep); }
+  .login-seal p { font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--muted); margin-top:4px; }
+  .field-group { margin-bottom:20px; }
+  .field-group label { display:block; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .field-group input { width:100%; background:var(--parchment); border:1px solid var(--border); padding:12px 14px; font-family:'DM Mono',monospace; font-size:13px; color:var(--ink); outline:none; transition:border-color 0.2s; }
+  .field-group input:focus { border-color:var(--gold); }
+  .login-btn { width:100%; background:var(--deep); color:var(--gold-light); border:none; padding:14px; font-family:'DM Mono',monospace; font-size:11px; letter-spacing:0.2em; text-transform:uppercase; cursor:pointer; margin-top:8px; transition:background 0.2s; }
+  .login-btn:hover { background:var(--gold); color:var(--deep); }
+  .login-error { background:#f9e8e8; border:1px solid #d4a0a0; color:var(--red); padding:10px 14px; font-size:11px; margin-bottom:16px; display:none; }
+
+  /* APP */
+  #app { display:none; min-height:100vh; }
+  #app.visible { display:block; }
+
+  /* TOPBAR */
+  .topbar { background:var(--deep); padding:0 32px; display:flex; align-items:center; justify-content:space-between; height:60px; border-bottom:1px solid rgba(184,146,42,0.3); position:sticky; top:0; z-index:100; }
+  .topbar-brand { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:600; color:var(--gold-light); letter-spacing:0.04em; display:flex; align-items:center; gap:10px; }
+  .topbar-brand svg { width:24px; height:24px; }
+  .topbar-right { display:flex; align-items:center; gap:20px; }
+  .topbar-user { font-size:11px; letter-spacing:0.1em; color:rgba(184,146,42,0.7); text-transform:uppercase; }
+  .topbar-role { font-size:9px; letter-spacing:0.15em; text-transform:uppercase; background:rgba(184,146,42,0.15); color:var(--gold-light); padding:3px 8px; border:1px solid rgba(184,146,42,0.3); }
+  .logout-btn { background:none; border:1px solid rgba(184,146,42,0.4); color:var(--gold-light); padding:6px 14px; font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.15em; text-transform:uppercase; cursor:pointer; transition:all 0.2s; }
+  .logout-btn:hover { background:var(--gold); color:var(--deep); border-color:var(--gold); }
+
+  /* LAYOUT */
+  .main-layout { display:flex; min-height:calc(100vh - 60px); }
+
+  /* SIDEBAR */
+  .sidebar { width:224px; background:var(--parchment); border-right:1px solid var(--border); padding:32px 0; flex-shrink:0; }
+  .sidebar-section { padding:0 20px; margin-bottom:28px; }
+  .sidebar-label { font-size:9px; letter-spacing:0.25em; text-transform:uppercase; color:var(--muted); margin-bottom:12px; padding-left:4px; }
+  .sidebar-nav a { display:flex; align-items:center; gap:10px; padding:10px 12px; font-size:12px; color:var(--muted); text-decoration:none; border-left:2px solid transparent; transition:all 0.15s; cursor:pointer; }
+  .sidebar-nav a:hover { color:var(--ink); background:rgba(184,146,42,0.08); border-left-color:var(--gold-light); }
+  .sidebar-nav a.active { color:var(--deep); background:rgba(184,146,42,0.12); border-left-color:var(--gold); font-weight:500; }
+  .sidebar-nav a .dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+  .dot-comercial { background:var(--blue); }
+  .dot-familia { background:var(--green); }
+  .dot-divorcio { background:var(--red); }
+  .dot-outros { background:var(--muted); }
+  .dot-admin { background:var(--gold); }
+  .admin-only { display:none; }
+
+  .stats-mini { background:var(--cream); border:1px solid var(--border); padding:16px; margin:0 16px; }
+  .stats-mini .stat-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border); font-size:10px; }
+  .stats-mini .stat-row:last-child { border-bottom:none; }
+  .stats-mini .stat-row span:first-child { color:var(--muted); }
+  .stats-mini .stat-row span:last-child { font-weight:500; color:var(--deep); }
+
+  /* CONTENT */
+  .content { flex:1; padding:36px 40px; overflow-x:auto; }
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* PAGE HEADER */
+  .page-header { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:32px; padding-bottom:20px; border-bottom:1px solid var(--border); }
+  .page-header h2 { font-family:'Cormorant Garamond',serif; font-size:36px; font-weight:300; color:var(--deep); letter-spacing:0.01em; }
+  .page-header h2 em { font-style:italic; color:var(--gold); }
+  .page-header p { font-size:11px; color:var(--muted); margin-top:4px; letter-spacing:0.05em; }
+  .header-actions { display:flex; gap:10px; }
+
+  /* BUTTONS */
+  .add-btn { background:var(--deep); color:var(--gold-light); border:none; padding:10px 20px; font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; cursor:pointer; display:flex; align-items:center; gap:8px; transition:background 0.2s; }
+  .add-btn:hover { background:var(--gold); color:var(--deep); }
+  .sec-btn { background:none; color:var(--muted); border:1px solid var(--border); padding:10px 16px; font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.15em; text-transform:uppercase; cursor:pointer; transition:all 0.2s; }
+  .sec-btn:hover { border-color:var(--gold); color:var(--gold); }
+
+  /* TABLE */
+  .table-wrap { overflow-x:auto; border:1px solid var(--border); background:white; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  thead th { background:var(--deep); color:rgba(212,168,67,0.85); padding:12px 14px; text-align:left; font-size:9px; letter-spacing:0.2em; text-transform:uppercase; font-weight:400; white-space:nowrap; }
+  tbody tr { border-bottom:1px solid var(--border); transition:background 0.1s; }
+  tbody tr:last-child { border-bottom:none; }
+  tbody tr:hover { background:var(--gold-pale); }
+  tbody td { padding:12px 14px; color:var(--ink); vertical-align:top; }
+  .empty-row td { text-align:center; color:var(--muted); font-size:11px; letter-spacing:0.1em; padding:40px; font-style:italic; }
+
+  /* AUDIT CELL */
+  .audit-info { font-size:9px; color:var(--muted); margin-top:4px; letter-spacing:0.03em; }
+  .audit-info strong { color:var(--gold); }
+
+  /* BADGE */
+  .badge { display:inline-block; padding:3px 9px; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; font-weight:500; }
+  .badge-ativo { background:#e8f5ec; color:#1a4a2e; border:1px solid #a8d5b5; }
+  .badge-pendente { background:#fef5e7; color:#7a5200; border:1px solid #e8c870; }
+  .badge-encerrado { background:#f5f5f5; color:#666; border:1px solid #ccc; }
+  .badge-urgente { background:#fce8e8; color:#8b2020; border:1px solid #e8a0a0; }
+  .badge-admin { background:#1a1410; color:var(--gold-light); border:1px solid var(--gold); font-size:8px; padding:2px 7px; }
+  .badge-user { background:#e8eef5; color:#1a2e4a; border:1px solid #a0b5d4; font-size:8px; padding:2px 7px; }
+
+  /* ACT BUTTONS */
+  .act-btn { background:none; border:1px solid var(--border); padding:4px 10px; font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; color:var(--muted); transition:all 0.15s; margin-right:4px; white-space:nowrap; }
+  .act-btn:hover { border-color:var(--gold); color:var(--gold); }
+  .act-btn.danger:hover { border-color:var(--red); color:var(--red); }
+  .act-btn.history-btn:hover { border-color:var(--blue); color:var(--blue); }
+
+  /* MODAL */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(13,10,6,0.6); z-index:500; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--cream); width:660px; max-width:96vw; max-height:92vh; overflow-y:auto; border:1px solid var(--border); position:relative; box-shadow:var(--shadow-lg); }
+  .modal-header { background:var(--deep); padding:20px 28px; display:flex; justify-content:space-between; align-items:center; }
+  .modal-header h3 { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:400; color:var(--gold-light); letter-spacing:0.02em; }
+  .modal-close { background:none; border:none; color:var(--gold-light); font-size:22px; cursor:pointer; opacity:0.6; line-height:1; }
+  .modal-close:hover { opacity:1; }
+  .modal-body { padding:28px; }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .form-grid .full { grid-column:1/-1; }
+  .form-field label { display:block; font-size:9px; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .form-field input, .form-field select, .form-field textarea { width:100%; background:var(--parchment); border:1px solid var(--border); padding:10px 12px; font-family:'DM Mono',monospace; font-size:12px; color:var(--ink); outline:none; transition:border-color 0.2s; }
+  .form-field textarea { resize:vertical; min-height:80px; }
+  .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color:var(--gold); }
+  .modal-footer { padding:16px 28px 28px; display:flex; gap:10px; justify-content:flex-end; }
+  .btn-cancel { background:none; border:1px solid var(--border); padding:10px 20px; font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.15em; text-transform:uppercase; cursor:pointer; color:var(--muted); transition:all 0.2s; }
+  .btn-cancel:hover { border-color:var(--muted); color:var(--ink); }
+  .btn-save { background:var(--deep); border:none; padding:10px 24px; font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.15em; text-transform:uppercase; cursor:pointer; color:var(--gold-light); transition:background 0.2s; }
+  .btn-save:hover { background:var(--gold); color:var(--deep); }
+  .btn-danger-solid { background:var(--red); border:none; padding:10px 20px; font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.15em; text-transform:uppercase; cursor:pointer; color:white; transition:all 0.2s; }
+  .btn-danger-solid:hover { background:#6e1818; }
+
+  /* DASHBOARD */
+  .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:36px; }
+  .kpi-card { background:white; border:1px solid var(--border); padding:20px 22px; position:relative; overflow:hidden; }
+  .kpi-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:3px; background:var(--gold); transform:scaleX(0); transition:transform 0.3s; transform-origin:left; }
+  .kpi-card:hover::after { transform:scaleX(1); }
+  .kpi-card .label { font-size:9px; letter-spacing:0.2em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+  .kpi-card .value { font-family:'Cormorant Garamond',serif; font-size:44px; font-weight:300; color:var(--deep); line-height:1; }
+  .kpi-card .sub { font-size:10px; color:var(--muted); margin-top:6px; }
+  .category-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .cat-card { background:white; border:1px solid var(--border); padding:24px; }
+  .cat-card h4 { font-family:'Cormorant Garamond',serif; font-size:18px; font-weight:400; color:var(--deep); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .cat-card .bar-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:10px; }
+  .cat-card .bar-label { width:80px; color:var(--muted); }
+  .cat-card .bar-track { flex:1; height:4px; background:var(--border); }
+  .cat-card .bar-fill { height:100%; background:var(--gold); transition:width 0.5s ease; }
+  .cat-card .bar-count { width:24px; text-align:right; color:var(--ink); font-weight:500; }
+
+  /* SEARCH */
+  .search-bar { display:flex; gap:12px; margin-bottom:20px; align-items:center; }
+  .search-bar input { flex:1; background:white; border:1px solid var(--border); padding:10px 14px; font-family:'DM Mono',monospace; font-size:12px; color:var(--ink); outline:none; }
+  .search-bar input:focus { border-color:var(--gold); }
+  .filter-select { background:white; border:1px solid var(--border); padding:10px 14px; font-family:'DM Mono',monospace; font-size:11px; color:var(--ink); outline:none; cursor:pointer; }
+
+  /* USERS PAGE */
+  .users-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
+  .user-card { background:white; border:1px solid var(--border); padding:20px 22px; position:relative; }
+  .user-card .u-name { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:400; color:var(--deep); margin-bottom:4px; }
+  .user-card .u-role { margin-bottom:12px; }
+  .user-card .u-meta { font-size:10px; color:var(--muted); margin-bottom:4px; }
+  .user-card .u-actions { margin-top:14px; display:flex; gap:8px; border-top:1px solid var(--border); padding-top:14px; }
+
+  /* HISTORY MODAL */
+  .history-list { display:flex; flex-direction:column; gap:12px; }
+  .history-item { background:var(--parchment); border:1px solid var(--border); border-left:3px solid var(--gold); padding:14px 16px; }
+  .history-item .h-action { font-size:11px; font-weight:500; color:var(--deep); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; }
+  .history-item .h-meta { font-size:10px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; }
+  .history-item .h-meta span { display:flex; align-items:center; gap:4px; }
+  .history-item .h-changes { margin-top:10px; font-size:10px; }
+  .history-item .h-changes .change-row { display:flex; gap:8px; padding:4px 0; border-bottom:1px solid var(--border); }
+  .history-item .h-changes .change-row:last-child { border-bottom:none; }
+  .history-item .h-changes .c-field { color:var(--muted); width:110px; flex-shrink:0; }
+  .history-item .h-changes .c-old { color:var(--red); text-decoration:line-through; opacity:0.7; flex:1; }
+  .history-item .h-changes .c-new { color:var(--green); flex:1; }
+  .history-empty { text-align:center; padding:40px; color:var(--muted); font-size:11px; font-style:italic; }
+
+  /* ALERT */
+  .alert { padding:10px 14px; font-size:11px; margin-bottom:16px; display:none; }
+  .alert-error { background:#f9e8e8; border:1px solid #d4a0a0; color:var(--red); }
+  .alert-success { background:#e8f5ec; border:1px solid #a8d5b5; color:#1a4a2e; }
+
+  /* TOAST */
+  .toast { position:fixed; bottom:28px; right:28px; background:var(--deep); color:var(--gold-light); padding:12px 20px; font-size:11px; letter-spacing:0.1em; z-index:9999; border:1px solid var(--gold); opacity:0; transform:translateY(10px); transition:all 0.3s; pointer-events:none; }
+  .toast.show { opacity:1; transform:translateY(0); }
+
+  .divider { height:1px; background:var(--border); margin:20px 0; }
+  .form-section-title { font-size:9px; letter-spacing:0.2em; text-transform:uppercase; color:var(--muted); margin-bottom:16px; display:flex; align-items:center; gap:10px; }
+  .form-section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  @media (max-width:900px) {
+    .kpi-grid { grid-template-columns:repeat(2,1fr); }
+    .category-grid { grid-template-columns:1fr; }
+    .sidebar { width:180px; }
+    .content { padding:24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-seal">
+      <svg viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M26 4L30.5 16.5H44L33.5 24L37.5 36.5L26 29L14.5 36.5L18.5 24L8 16.5H21.5L26 4Z" stroke="#b8922a" stroke-width="1.5" fill="none"/>
+        <circle cx="26" cy="26" r="22" stroke="#b8922a" stroke-width="0.8" opacity="0.4"/>
+      </svg>
+      <h1>Mapa Jurídico</h1>
+      <p>Gestão de Processos Legais</p>
+    </div>
+    <div class="login-error" id="login-error">Credenciais inválidas. Tente novamente.</div>
+    <div class="field-group">
+      <label>Utilizador</label>
+      <input type="text" id="login-user" placeholder="utilizador" autocomplete="username">
+    </div>
+    <div class="field-group">
+      <label>Palavra-passe</label>
+      <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Entrar no Sistema</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M12 2L3 7V11C3 16.5 7 21.7 12 23C17 21.7 21 16.5 21 11V7L12 2Z"/>
+        <path d="M9 12L11 14L15 10" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Mapa Jurídico
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-role" id="topbar-role">—</span>
+      <span class="topbar-user" id="topbar-user">—</span>
+      <button class="logout-btn" onclick="doLogout()">Sair</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Módulos</div>
+        <div class="sidebar-nav">
+          <a onclick="showPage('dashboard')" id="nav-dashboard" class="active">
+            <span style="font-size:14px">◈</span> Dashboard
+          </a>
+          <a onclick="showPage('comercial')" id="nav-comercial">
+            <span class="dot dot-comercial"></span> Comercial
+          </a>
+          <a onclick="showPage('familia')" id="nav-familia">
+            <span class="dot dot-familia"></span> Família
+          </a>
+          <a onclick="showPage('divorcio')" id="nav-divorcio">
+            <span class="dot dot-divorcio"></span> Divórcio
+          </a>
+          <a onclick="showPage('outros')" id="nav-outros">
+            <span class="dot dot-outros"></span> Outros
+          </a>
+          <a onclick="showPage('auditoria')" id="nav-auditoria">
+            <span style="font-size:12px">⌖</span> Auditoria
+          </a>
+          <a onclick="showPage('utilizadores')" id="nav-utilizadores" class="admin-only">
+            <span class="dot dot-admin"></span> Utilizadores
+          </a>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Resumo</div>
+        <div class="stats-mini">
+          <div class="stat-row"><span>Total</span><span id="stat-total">0</span></div>
+          <div class="stat-row"><span>Ativos</span><span id="stat-ativos">0</span></div>
+          <div class="stat-row"><span>Pendentes</span><span id="stat-pendentes">0</span></div>
+          <div class="stat-row"><span>Urgentes</span><span id="stat-urgentes">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div><h2>Visão <em>Geral</em></h2><p>Resumo de todos os processos activos</p></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="label">Total de Processos</div><div class="value" id="kpi-total">0</div><div class="sub">Todas as categorias</div></div>
+          <div class="kpi-card"><div class="label">Processos Ativos</div><div class="value" id="kpi-ativos">0</div><div class="sub">Em curso</div></div>
+          <div class="kpi-card"><div class="label">Pendentes</div><div class="value" id="kpi-pendentes">0</div><div class="sub">Aguardam acção</div></div>
+          <div class="kpi-card"><div class="label">Urgentes</div><div class="value" id="kpi-urgentes">0</div><div class="sub">Prazo iminente</div></div>
+        </div>
+        <div class="category-grid" id="cat-grid"></div>
+      </div>
+
+      <!-- COMERCIAL -->
+      <div class="page" id="page-comercial">
+        <div class="page-header">
+          <div><h2>Processos <em>Comerciais</em></h2><p>Litígios e contratos empresariais</p></div>
+          <button class="add-btn" onclick="openModal('comercial')">+ Novo Processo</button>
+        </div>
+        <div class="search-bar">
+          <input type="text" placeholder="Pesquisar por processo, cliente, tribunal…" oninput="filterTable('comercial',this.value)">
+          <select class="filter-select" onchange="filterByStatus('comercial',this.value)">
+            <option value="">Todos os estados</option>
+            <option>Ativo</option><option>Pendente</option><option>Urgente</option><option>Encerrado</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table><thead><tr>
+          <th>N° Processo</th><th>Cliente</th><th>Tipo de Acção</th><th>Tribunal/Secção</th>
+          <th>Fase Processual</th><th>Últ. Acto Praticado</th><th>Data Últ. Acto</th>
+          <th>Próx. Acto</th><th>Estado</th><th>OBS</th><th>Alterado por</th><th>Acções</th>
+        </tr></thead><tbody id="tbody-comercial"></tbody></table></div>
+      </div>
+
+      <!-- FAMILIA -->
+      <div class="page" id="page-familia">
+        <div class="page-header">
+          <div><h2>Direito de <em>Família</em></h2><p>Tutela, adopção e guarda</p></div>
+          <button class="add-btn" onclick="openModal('familia')">+ Novo Processo</button>
+        </div>
+        <div class="search-bar">
+          <input type="text" placeholder="Pesquisar…" oninput="filterTable('familia',this.value)">
+          <select class="filter-select" onchange="filterByStatus('familia',this.value)">
+            <option value="">Todos os estados</option>
+            <option>Ativo</option><option>Pendente</option><option>Urgente</option><option>Encerrado</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table><thead><tr>
+          <th>N° Processo</th><th>Cliente</th><th>Tipo de Acção</th><th>Tribunal/Secção</th>
+          <th>Fase Processual</th><th>Últ. Acto Praticado</th><th>Data Últ. Acto</th>
+          <th>Próx. Acto</th><th>Estado</th><th>OBS</th><th>Alterado por</th><th>Acções</th>
+        </tr></thead><tbody id="tbody-familia"></tbody></table></div>
+      </div>
+
+      <!-- DIVORCIO -->
+      <div class="page" id="page-divorcio">
+        <div class="page-header">
+          <div><h2>Processos de <em>Divórcio</em></h2><p>Separações, regulação e partilhas</p></div>
+          <button class="add-btn" onclick="openModal('divorcio')">+ Novo Processo</button>
+        </div>
+        <div class="search-bar">
+          <input type="text" placeholder="Pesquisar…" oninput="filterTable('divorcio',this.value)">
+          <select class="filter-select" onchange="filterByStatus('divorcio',this.value)">
+            <option value="">Todos os estados</option>
+            <option>Ativo</option><option>Pendente</option><option>Urgente</option><option>Encerrado</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table><thead><tr>
+          <th>N° Processo</th><th>Cliente</th><th>Tipo de Acção</th><th>Tribunal/Secção</th>
+          <th>Fase Processual</th><th>Últ. Acto Praticado</th><th>Data Últ. Acto</th>
+          <th>Próx. Acto</th><th>Estado</th><th>OBS</th><th>Alterado por</th><th>Acções</th>
+        </tr></thead><tbody id="tbody-divorcio"></tbody></table></div>
+      </div>
+
+      <!-- OUTROS -->
+      <div class="page" id="page-outros">
+        <div class="page-header">
+          <div><h2>Outros <em>Processos</em></h2><p>Categorias diversas</p></div>
+          <button class="add-btn" onclick="openModal('outros')">+ Novo Processo</button>
+        </div>
+        <div class="search-bar">
+          <input type="text" placeholder="Pesquisar…" oninput="filterTable('outros',this.value)">
+          <select class="filter-select" onchange="filterByStatus('outros',this.value)">
+            <option value="">Todos os estados</option>
+            <option>Ativo</option><option>Pendente</option><option>Urgente</option><option>Encerrado</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table><thead><tr>
+          <th>N° Processo</th><th>Cliente</th><th>Tipo de Acção</th><th>Tribunal/Secção</th>
+          <th>Fase Processual</th><th>Últ. Acto Praticado</th><th>Data Últ. Acto</th>
+          <th>Próx. Acto</th><th>Estado</th><th>OBS</th><th>Alterado por</th><th>Acções</th>
+        </tr></thead><tbody id="tbody-outros"></tbody></table></div>
+      </div>
+
+      <!-- AUDITORIA -->
+      <div class="page" id="page-auditoria">
+        <div class="page-header">
+          <div><h2>Registo de <em>Auditoria</em></h2><p>Histórico completo de todas as alterações</p></div>
+        </div>
+        <div class="search-bar">
+          <input type="text" placeholder="Filtrar por utilizador, processo, categoria…" oninput="filterAuditoria(this.value)">
+          <select class="filter-select" onchange="filterAuditoriaByAction(this.value)">
+            <option value="">Todas as acções</option>
+            <option value="CRIADO">Criado</option>
+            <option value="EDITADO">Editado</option>
+            <option value="REMOVIDO">Removido</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr>
+            <th>Data / Hora</th><th>Utilizador</th><th>Acção</th><th>Categoria</th>
+            <th>N° Processo</th><th>Cliente</th><th>Campos Alterados</th>
+          </tr></thead><tbody id="tbody-auditoria"></tbody></table>
+        </div>
+      </div>
+
+      <!-- UTILIZADORES (admin only) -->
+      <div class="page" id="page-utilizadores">
+        <div class="page-header">
+          <div><h2>Gestão de <em>Utilizadores</em></h2><p>Apenas o administrador pode gerir utilizadores</p></div>
+          <button class="add-btn" onclick="openUserModal()">+ Novo Utilizador</button>
+        </div>
+        <div id="users-grid" class="users-grid"></div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main-layout -->
+</div><!-- /app -->
+
+<!-- MODAL PROCESSO -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Novo Processo</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field"><label>N° de Processo</label><input type="text" id="f-processo" placeholder="Ex: 2024/1234"></div>
+        <div class="form-field"><label>Cliente</label><input type="text" id="f-cliente" placeholder="Nome do cliente"></div>
+        <div class="form-field"><label>Tipo de Acção</label><input type="text" id="f-tipo" placeholder="Ex: Execução, Declarativo…"></div>
+        <div class="form-field"><label>Tribunal / Secção</label><input type="text" id="f-tribunal" placeholder="Ex: Tribunal Cível de Luanda"></div>
+        <div class="form-field full"><label>Fase Processual</label><input type="text" id="f-fase" placeholder="Ex: Instrução, Julgamento…"></div>
+        <div class="form-field full"><label>Último Acto Praticado</label><input type="text" id="f-ultacto" placeholder="Descreva o último acto"></div>
+        <div class="form-field"><label>Data do Último Acto</label><input type="date" id="f-data"></div>
+        <div class="form-field"><label>Estado</label>
+          <select id="f-estado">
+            <option value="Ativo">Ativo</option><option value="Pendente">Pendente</option>
+            <option value="Urgente">Urgente</option><option value="Encerrado">Encerrado</option>
+          </select>
+        </div>
+        <div class="form-field full"><label>Próximo Acto / Diligência</label><input type="text" id="f-proxacto" placeholder="Próxima diligência agendada"></div>
+        <div class="form-field full"><label>OBS Estratégicas</label><textarea id="f-obs" placeholder="Notas e estratégias para o processo…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveProcess()">Guardar Processo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL UTILIZADOR -->
+<div class="modal-overlay" id="user-modal-overlay">
+  <div class="modal" style="width:480px">
+    <div class="modal-header">
+      <h3 id="user-modal-title">Novo Utilizador</h3>
+      <button class="modal-close" onclick="closeUserModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-error" id="user-modal-error"></div>
+      <div class="form-grid">
+        <div class="form-field full"><label>Nome de utilizador</label><input type="text" id="u-username" placeholder="Ex: dr.costa"></div>
+        <div class="form-field full"><label>Nome completo</label><input type="text" id="u-fullname" placeholder="Ex: Dr. João Costa"></div>
+        <div class="form-field"><label>Palavra-passe</label><input type="password" id="u-pass" placeholder="Mínimo 6 caracteres"></div>
+        <div class="form-field"><label>Confirmar palavra-passe</label><input type="password" id="u-pass2" placeholder="Repetir palavra-passe"></div>
+        <div class="form-field"><label>Perfil</label>
+          <select id="u-role">
+            <option value="user">Utilizador</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeUserModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveUser()">Guardar Utilizador</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL HISTÓRICO DO PROCESSO -->
+<div class="modal-overlay" id="history-modal-overlay">
+  <div class="modal" style="width:700px">
+    <div class="modal-header">
+      <h3 id="history-modal-title">Histórico do Processo</h3>
+      <button class="modal-close" onclick="closeHistoryModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="history-list-content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR UTILIZADOR -->
+<div class="modal-overlay" id="edit-user-modal">
+  <div class="modal" style="width:480px">
+    <div class="modal-header">
+      <h3>Editar Utilizador</h3>
+      <button class="modal-close" onclick="document.getElementById('edit-user-modal').classList.remove('open')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-error" id="edit-user-error"></div>
+      <input type="hidden" id="eu-username">
+      <div class="form-grid">
+        <div class="form-field full"><label>Nome completo</label><input type="text" id="eu-fullname"></div>
+        <div class="form-field"><label>Nova palavra-passe <span style="font-weight:300">(deixe em branco para não alterar)</span></label><input type="password" id="eu-pass" placeholder="Nova palavra-passe"></div>
+        <div class="form-field"><label>Confirmar</label><input type="password" id="eu-pass2" placeholder="Confirmar"></div>
+        <div class="form-field"><label>Perfil</label>
+          <select id="eu-role">
+            <option value="user">Utilizador</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="document.getElementById('edit-user-modal').classList.remove('open')">Cancelar</button>
+      <button class="btn-save" onclick="saveEditUser()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+// USERS DATABASE
+// ══════════════════════════════════════════════════
+let USERS = [
+  { username: 'admin',    password: 'admin123',  fullname: 'Administrador',  role: 'admin', createdAt: '2024-01-01', createdBy: 'sistema' },
+  { username: 'dr.silva', password: 'silva2024', fullname: 'Dr. Silva',      role: 'user',  createdAt: '2024-01-01', createdBy: 'admin' }
+];
+
+let currentUser = null;  // { username, fullname, role }
+let editingId    = null;
+let currentCategory = null;
+let editingUsername = null;
+
+// ══════════════════════════════════════════════════
+// AUDIT LOG
+// ══════════════════════════════════════════════════
+let AUDIT_LOG = [];
+
+function logAudit(action, cat, record, changes = []) {
+  AUDIT_LOG.unshift({
+    id:        Date.now(),
+    timestamp: new Date().toISOString(),
+    user:      currentUser.username,
+    fullname:  currentUser.fullname,
+    action,          // 'CRIADO' | 'EDITADO' | 'REMOVIDO'
+    category:  cat,
+    processo:  record.processo || '—',
+    cliente:   record.cliente  || '—',
+    recordId:  record.id,
+    changes             // [{ field, oldVal, newVal }]
+  });
+}
+
+// ══════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════
+const DB = {
+  comercial: [
+    { id: 1, processo: '1234567', cliente: '', tipo: '', tribunal: '56789', fase: '5678ol',
+      ultacto: 'consulta do processo mas sem despacho', data: '2026-02-11',
+      proxacto: 'pedido de soltura', estado: 'Pendente', obs: '',
+      _changedBy: 'admin', _changedAt: '2026-02-11T09:00:00.000Z' }
+  ],
+  familia:  [],
+  divorcio: [],
+  outros:   []
+};
+
+const FIELD_LABELS = {
+  processo:'N° Processo', cliente:'Cliente', tipo:'Tipo de Acção',
+  tribunal:'Tribunal', fase:'Fase Processual', ultacto:'Últ. Acto',
+  data:'Data Últ. Acto', proxacto:'Próx. Acto', estado:'Estado', obs:'OBS'
+};
+
+let nextId = 100;
+
+// ══════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════
+function doLogin() {
+  const username = document.getElementById('login-user').value.trim();
+  const password = document.getElementById('login-pass').value;
+  const err      = document.getElementById('login-error');
+  const u = USERS.find(u => u.username === username && u.password === password);
+  if (u) {
+    currentUser = { username: u.username, fullname: u.fullname, role: u.role };
+    err.style.display = 'none';
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('app').classList.add('visible');
+    document.getElementById('topbar-user').textContent = u.fullname || u.username;
+    document.getElementById('topbar-role').textContent = u.role === 'admin' ? 'Administrador' : 'Utilizador';
+    // show/hide admin items
+    document.querySelectorAll('.admin-only').forEach(el => {
+      el.style.display = u.role === 'admin' ? 'flex' : 'none';
+    });
+    renderAll();
+    showPage('dashboard');
+  } else {
+    err.style.display = 'block';
+  }
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-user').value = '';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement.id === 'login-pass') doLogin();
+});
+
+// ══════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const nav = document.getElementById('nav-' + name);
+  if (nav) nav.classList.add('active');
+  if (name === 'utilizadores') renderUsersPage();
+  if (name === 'auditoria')    renderAuditoria(AUDIT_LOG);
+}
+
+// ══════════════════════════════════════════════════
+// RENDER TABLES
+// ══════════════════════════════════════════════════
+function fmtDt(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('pt-AO') + ' ' + d.toLocaleTimeString('pt-AO', { hour:'2-digit', minute:'2-digit' });
+}
+
+function statusBadge(s) {
+  const map = { 'Ativo':'ativo', 'Pendente':'pendente', 'Urgente':'urgente', 'Encerrado':'encerrado' };
+  return `<span class="badge badge-${map[s]||'pendente'}">${s||'—'}</span>`;
+}
+
+function renderTable(cat, data) {
+  const tbody = document.getElementById('tbody-' + cat);
+  if (!data.length) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="12">Sem processos registados nesta categoria</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(r => {
+    const auditCell = r._changedBy
+      ? `<div style="font-size:11px;color:var(--deep);font-weight:500">${r._changedBy}</div>
+         <div class="audit-info">${fmtDt(r._changedAt)}</div>`
+      : '—';
+    return `<tr>
+      <td>${r.processo||'—'}</td>
+      <td>${r.cliente||'—'}</td>
+      <td>${r.tipo||'—'}</td>
+      <td>${r.tribunal||'—'}</td>
+      <td>${r.fase||'—'}</td>
+      <td>${r.ultacto||'—'}</td>
+      <td>${r.data||'—'}</td>
+      <td>${r.proxacto||'—'}</td>
+      <td>${statusBadge(r.estado)}</td>
+      <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.obs||''}">${r.obs||'—'}</td>
+      <td>${auditCell}</td>
+      <td style="white-space:nowrap">
+        <button class="act-btn" onclick="editProcess('${cat}',${r.id})">Editar</button>
+        <button class="act-btn history-btn" onclick="openHistoryModal('${cat}',${r.id})">Histórico</button>
+        <button class="act-btn danger" onclick="deleteProcess('${cat}',${r.id})">Remover</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAll() {
+  ['comercial','familia','divorcio','outros'].forEach(cat => renderTable(cat, DB[cat]));
+  updateStats();
+  renderDashboard();
+}
+
+function updateStats() {
+  const all = Object.values(DB).flat();
+  document.getElementById('stat-total').textContent    = all.length;
+  document.getElementById('stat-ativos').textContent   = all.filter(r => r.estado === 'Ativo').length;
+  document.getElementById('stat-pendentes').textContent= all.filter(r => r.estado === 'Pendente').length;
+  document.getElementById('stat-urgentes').textContent = all.filter(r => r.estado === 'Urgente').length;
+  document.getElementById('kpi-total').textContent     = all.length;
+  document.getElementById('kpi-ativos').textContent    = all.filter(r => r.estado === 'Ativo').length;
+  document.getElementById('kpi-pendentes').textContent = all.filter(r => r.estado === 'Pendente').length;
+  document.getElementById('kpi-urgentes').textContent  = all.filter(r => r.estado === 'Urgente').length;
+}
+
+function renderDashboard() {
+  const cats = [
+    { key:'comercial', label:'Comercial', color:'#1a2e4a' },
+    { key:'familia',   label:'Família',   color:'#1a4a2e' },
+    { key:'divorcio',  label:'Divórcio',  color:'#8b2020' },
+    { key:'outros',    label:'Outros',    color:'#6b5e4e' }
+  ];
+  const maxCount = Math.max(...cats.map(c => DB[c.key].length), 1);
+  document.getElementById('cat-grid').innerHTML = cats.map(c => {
+    const data = DB[c.key];
+    const byStatus = ['Ativo','Pendente','Urgente','Encerrado'].map(s => ({
+      label: s, count: data.filter(r => r.estado === s).length
+    }));
+    return `<div class="cat-card">
+      <h4>
+        <span style="width:10px;height:10px;background:${c.color};display:inline-block;flex-shrink:0"></span>
+        ${c.label}
+        <span style="font-family:'DM Mono';font-size:13px;color:var(--muted);margin-left:auto">${data.length}</span>
+      </h4>
+      ${byStatus.map(s => {
+        const p = data.length > 0 ? Math.round(s.count / data.length * 100) : 0;
+        return `<div class="bar-row">
+          <span class="bar-label">${s.label}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${c.color}"></div></div>
+          <span class="bar-count">${s.count}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════
+// AUDIT TABLE
+// ══════════════════════════════════════════════════
+function renderAuditoria(data) {
+  const tbody = document.getElementById('tbody-auditoria');
+  if (!data.length) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="7">Nenhuma alteração registada ainda</td></tr>`;
+    return;
+  }
+  const actionColors = { 'CRIADO':'#1a4a2e','EDITADO':'#7a5200','REMOVIDO':'#8b2020' };
+  tbody.innerHTML = data.map(e => {
+    const changesHtml = e.changes.length
+      ? e.changes.map(c => `<span style="color:var(--muted)">${c.field}:</span> <span style="color:#8b2020;text-decoration:line-through">${c.oldVal||'—'}</span> → <span style="color:#1a4a2e">${c.newVal||'—'}</span>`).join('<br>')
+      : '—';
+    return `<tr>
+      <td style="white-space:nowrap">${fmtDt(e.timestamp)}</td>
+      <td><strong>${e.fullname||e.user}</strong><div class="audit-info">${e.user}</div></td>
+      <td><span class="badge" style="background:${actionColors[e.action]||'#333'};color:white;border:none">${e.action}</span></td>
+      <td style="text-transform:capitalize">${e.category}</td>
+      <td>${e.processo}</td>
+      <td>${e.cliente}</td>
+      <td style="font-size:10px;line-height:1.7">${changesHtml}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterAuditoria(q) {
+  const ql = q.toLowerCase();
+  renderAuditoria(AUDIT_LOG.filter(e =>
+    [e.user, e.fullname, e.processo, e.cliente, e.category, e.action]
+      .some(v => String(v).toLowerCase().includes(ql))
+  ));
+}
+
+function filterAuditoriaByAction(action) {
+  renderAuditoria(action ? AUDIT_LOG.filter(e => e.action === action) : AUDIT_LOG);
+}
+
+// ══════════════════════════════════════════════════
+// PROCESSO MODAL
+// ══════════════════════════════════════════════════
+function openModal(cat, id = null) {
+  currentCategory = cat;
+  editingId = id;
+  if (id) {
+    const r = DB[cat].find(x => x.id === id);
+    document.getElementById('modal-title').textContent = 'Editar Processo';
+    document.getElementById('f-processo').value = r.processo||'';
+    document.getElementById('f-cliente').value  = r.cliente||'';
+    document.getElementById('f-tipo').value     = r.tipo||'';
+    document.getElementById('f-tribunal').value = r.tribunal||'';
+    document.getElementById('f-fase').value     = r.fase||'';
+    document.getElementById('f-ultacto').value  = r.ultacto||'';
+    document.getElementById('f-data').value     = r.data||'';
+    document.getElementById('f-proxacto').value = r.proxacto||'';
+    document.getElementById('f-estado').value   = r.estado||'Ativo';
+    document.getElementById('f-obs').value      = r.obs||'';
+  } else {
+    document.getElementById('modal-title').textContent = 'Novo Processo';
+    ['f-processo','f-cliente','f-tipo','f-tribunal','f-fase','f-ultacto','f-data','f-proxacto','f-obs']
+      .forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-estado').value = 'Ativo';
+  }
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function saveProcess() {
+  const fields = ['processo','cliente','tipo','tribunal','fase','ultacto','data','proxacto','estado','obs'];
+  const newData = {};
+  fields.forEach(f => newData[f] = document.getElementById('f-' + f).value);
+
+  if (editingId) {
+    const idx = DB[currentCategory].findIndex(r => r.id === editingId);
+    const old = DB[currentCategory][idx];
+    // compute diff
+    const changes = fields
+      .filter(f => (old[f]||'') !== (newData[f]||''))
+      .map(f => ({ field: FIELD_LABELS[f]||f, oldVal: old[f]||'', newVal: newData[f]||'' }));
+
+    DB[currentCategory][idx] = {
+      ...old, ...newData,
+      _changedBy: currentUser.username,
+      _changedAt: new Date().toISOString()
+    };
+    logAudit('EDITADO', currentCategory, DB[currentCategory][idx], changes);
+    toast('Processo actualizado');
+  } else {
+    const rec = {
+      id: nextId++, ...newData,
+      _changedBy: currentUser.username,
+      _changedAt: new Date().toISOString()
+    };
+    DB[currentCategory].push(rec);
+    logAudit('CRIADO', currentCategory, rec);
+    toast('Processo criado');
+  }
+  closeModal();
+  renderAll();
+}
+
+function editProcess(cat, id) {
+  showPage(cat);
+  openModal(cat, id);
+}
+
+function deleteProcess(cat, id) {
+  if (!confirm('Remover este processo permanentemente?')) return;
+  const rec = DB[cat].find(r => r.id === id);
+  logAudit('REMOVIDO', cat, rec);
+  DB[cat] = DB[cat].filter(r => r.id !== id);
+  renderAll();
+  toast('Processo removido');
+}
+
+// ══════════════════════════════════════════════════
+// HISTORY MODAL
+// ══════════════════════════════════════════════════
+function openHistoryModal(cat, id) {
+  const rec = DB[cat].find(r => r.id === id);
+  document.getElementById('history-modal-title').textContent =
+    `Histórico — Processo ${rec.processo||'#'+id}`;
+
+  const entries = AUDIT_LOG.filter(e => e.category === cat && e.recordId === id);
+
+  const el = document.getElementById('history-list-content');
+  if (!entries.length) {
+    el.innerHTML = `<div class="history-empty">Nenhuma alteração registada para este processo.</div>`;
+  } else {
+    el.innerHTML = `<div class="history-list">` + entries.map(e => {
+      const changesHtml = e.changes.length
+        ? `<div class="h-changes">` +
+          e.changes.map(c => `<div class="change-row">
+            <span class="c-field">${c.field}</span>
+            <span class="c-old">${c.oldVal||'—'}</span>
+            <span style="color:var(--muted);flex-shrink:0">→</span>
+            <span class="c-new">${c.newVal||'—'}</span>
+          </div>`).join('') + `</div>`
+        : '';
+      return `<div class="history-item">
+        <div class="h-action">${e.action}</div>
+        <div class="h-meta">
+          <span>👤 <strong>${e.fullname||e.user}</strong> (${e.user})</span>
+          <span>🕐 ${fmtDt(e.timestamp)}</span>
+        </div>
+        ${changesHtml}
+      </div>`;
+    }).join('') + `</div>`;
+  }
+  document.getElementById('history-modal-overlay').classList.add('open');
+}
+
+function closeHistoryModal() {
+  document.getElementById('history-modal-overlay').classList.remove('open');
+}
+
+// ══════════════════════════════════════════════════
+// USERS MANAGEMENT
+// ══════════════════════════════════════════════════
+function renderUsersPage() {
+  const grid = document.getElementById('users-grid');
+  grid.innerHTML = USERS.map(u => {
+    const isSelf = u.username === currentUser.username;
+    return `<div class="user-card">
+      <div class="u-name">${u.fullname||u.username}</div>
+      <div class="u-role"><span class="badge badge-${u.role}">${u.role === 'admin' ? 'Administrador' : 'Utilizador'}</span>
+        ${isSelf ? '<span style="font-size:9px;color:var(--gold);margin-left:8px;letter-spacing:0.1em">— você</span>' : ''}
+      </div>
+      <div class="u-meta">🔑 ${u.username}</div>
+      <div class="u-meta">📅 Criado em ${u.createdAt} por ${u.createdBy}</div>
+      <div class="u-actions">
+        <button class="act-btn" onclick="openEditUserModal('${u.username}')">Editar</button>
+        ${!isSelf ? `<button class="act-btn danger" onclick="deleteUser('${u.username}')">Remover</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openUserModal() {
+  document.getElementById('user-modal-title').textContent = 'Novo Utilizador';
+  document.getElementById('u-username').value = '';
+  document.getElementById('u-fullname').value = '';
+  document.getElementById('u-pass').value     = '';
+  document.getElementById('u-pass2').value    = '';
+  document.getElementById('u-role').value     = 'user';
+  document.getElementById('user-modal-error').style.display = 'none';
+  document.getElementById('user-modal-overlay').classList.add('open');
+}
+
+function closeUserModal() {
+  document.getElementById('user-modal-overlay').classList.remove('open');
+}
+
+function saveUser() {
+  const username = document.getElementById('u-username').value.trim().toLowerCase();
+  const fullname = document.getElementById('u-fullname').value.trim();
+  const pass     = document.getElementById('u-pass').value;
+  const pass2    = document.getElementById('u-pass2').value;
+  const role     = document.getElementById('u-role').value;
+  const errEl    = document.getElementById('user-modal-error');
+
+  if (!username || !fullname) { showModalError(errEl, 'Preencha o utilizador e o nome completo.'); return; }
+  if (USERS.find(u => u.username === username)) { showModalError(errEl, 'Este nome de utilizador já existe.'); return; }
+  if (!pass || pass.length < 6) { showModalError(errEl, 'A palavra-passe deve ter pelo menos 6 caracteres.'); return; }
+  if (pass !== pass2) { showModalError(errEl, 'As palavras-passe não coincidem.'); return; }
+
+  USERS.push({
+    username, fullname, password: pass, role,
+    createdAt: new Date().toISOString().slice(0,10),
+    createdBy: currentUser.username
+  });
+  closeUserModal();
+  renderUsersPage();
+  toast(`Utilizador "${fullname}" criado com sucesso`);
+}
+
+function openEditUserModal(username) {
+  const u = USERS.find(x => x.username === username);
+  editingUsername = username;
+  document.getElementById('eu-username').value = username;
+  document.getElementById('eu-fullname').value = u.fullname||'';
+  document.getElementById('eu-pass').value     = '';
+  document.getElementById('eu-pass2').value    = '';
+  document.getElementById('eu-role').value     = u.role;
+  document.getElementById('edit-user-error').style.display = 'none';
+  document.getElementById('edit-user-modal').classList.add('open');
+}
+
+function saveEditUser() {
+  const fullname = document.getElementById('eu-fullname').value.trim();
+  const pass     = document.getElementById('eu-pass').value;
+  const pass2    = document.getElementById('eu-pass2').value;
+  const role     = document.getElementById('eu-role').value;
+  const errEl    = document.getElementById('edit-user-error');
+
+  if (!fullname) { showModalError(errEl, 'O nome completo é obrigatório.'); return; }
+  if (pass && pass.length < 6) { showModalError(errEl, 'A palavra-passe deve ter pelo menos 6 caracteres.'); return; }
+  if (pass && pass !== pass2) { showModalError(errEl, 'As palavras-passe não coincidem.'); return; }
+
+  const idx = USERS.findIndex(u => u.username === editingUsername);
+  USERS[idx].fullname = fullname;
+  USERS[idx].role = role;
+  if (pass) USERS[idx].password = pass;
+
+  // update topbar if editing self
+  if (editingUsername === currentUser.username) {
+    currentUser.fullname = fullname;
+    currentUser.role = role;
+    document.getElementById('topbar-user').textContent = fullname;
+    document.getElementById('topbar-role').textContent = role === 'admin' ? 'Administrador' : 'Utilizador';
+  }
+
+  document.getElementById('edit-user-modal').classList.remove('open');
+  renderUsersPage();
+  toast('Utilizador actualizado');
+}
+
+function deleteUser(username) {
+  if (username === currentUser.username) { alert('Não pode remover o seu próprio utilizador.'); return; }
+  if (!confirm(`Remover o utilizador "${username}"?`)) return;
+  USERS = USERS.filter(u => u.username !== username);
+  renderUsersPage();
+  toast('Utilizador removido');
+}
+
+function showModalError(el, msg) {
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+// ══════════════════════════════════════════════════
+// SEARCH / FILTER
+// ══════════════════════════════════════════════════
+function filterTable(cat, query) {
+  const q = query.toLowerCase();
+  renderTable(cat, DB[cat].filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(q))));
+}
+
+function filterByStatus(cat, status) {
+  renderTable(cat, status ? DB[cat].filter(r => r.estado === status) : DB[cat]);
+}
+
+// ══════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ══════════════════════════════════════════════════
+// CLOSE MODALS ON OUTSIDE CLICK
+// ══════════════════════════════════════════════════
+['modal-overlay','user-modal-overlay','history-modal-overlay','edit-user-modal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+});
+</script>
+</body>
+</html>
