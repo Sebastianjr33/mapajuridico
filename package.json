@@ -1,0 +1,23 @@
+{
+  "name": "mapajuridico",
+  "version": "1.0.0",
+  "description": "Mapa Jurídico — Gestão de Processos",
+  "main": "index.html",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sebastianjr33/mapajuridico.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Sebastianjr33/mapajuridico/issues"
+  },
+  "homepage": "https://github.com/Sebastianjr33/mapajuridico#readme",
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
+  }
+}
